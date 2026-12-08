@@ -1,37 +1,7 @@
 import { useMemo, useState } from 'react'
 import { getBreedImageUrl, getBreedSize } from '../../utils/breedDetails.js'
 
-const emptyFilters = {
-  search: '',
-  size: 'any',
-  energy: 'any',
-  grooming: 'any',
-  family: 'any',
-  apartment: 'any',
-  favoritesOnly: false,
-}
-
-function matchesRating(value, selectedRating) {
-  if (selectedRating === 'any') {
-    return true
-  }
-
-  if (typeof value !== 'number') {
-    return false
-  }
-
-  if (selectedRating === 'low') {
-    return value <= 2
-  }
-
-  if (selectedRating === 'medium') {
-    return value === 3
-  }
-
-  return value >= 4
-}
-
-function BreedCard({ breed, isFavorite, onToggleFavorite }) {
+function BreedCard({ breed, isFavorite, isCompared, comparisonFull, onToggleComparison, onToggleFavorite }) {
   const imageUrl = getBreedImageUrl(breed)
   const attribution = breed.primaryImage?.attribution
   const size = getBreedSize(breed)
@@ -64,6 +34,9 @@ function BreedCard({ breed, isFavorite, onToggleFavorite }) {
           {typeof traits.energy === 'number' && <li>Energy {traits.energy}/5</li>}
           {typeof traits.grooming === 'number' && <li>Grooming {traits.grooming}/5</li>}
         </ul>
+        <button className={`compare-button ${isCompared ? 'is-compared' : ''}`} type="button" aria-pressed={isCompared} disabled={!isCompared && comparisonFull} onClick={() => onToggleComparison(breed.id)}>
+          {isCompared ? 'Remove from comparison' : 'Add to comparison'}
+        </button>
         {attribution && (
           <p className="breed-photo-credit">
             Photo: {attribution.source_url ? (
@@ -81,47 +54,30 @@ function BreedCard({ breed, isFavorite, onToggleFavorite }) {
   )
 }
 
-function BreedExplorer({ breeds, status, favoriteIdSet, onRetry, onToggleFavorite }) {
-  const [filters, setFilters] = useState(emptyFilters)
+function BreedExplorer({ breeds, status, favoriteIdSet, comparisonIds, onOpenComparison, onRetry, onToggleComparison, onToggleFavorite }) {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
 
   const filteredBreeds = useMemo(() => {
-    const searchTerm = filters.search.trim().toLowerCase()
+    const normalizedSearch = searchTerm.trim().toLowerCase()
 
     return breeds.filter((breed) => {
-      const traits = breed.traits ?? {}
-      const searchMatches = !searchTerm || breed.name.toLowerCase().includes(searchTerm)
-      const sizeMatches = filters.size === 'any' || getBreedSize(breed) === filters.size
-      const energyMatches = matchesRating(traits.energy, filters.energy)
-      const groomingMatches = matchesRating(traits.grooming, filters.grooming)
-      const familyMatches = filters.family === 'any' || (traits.good_with_children ?? 0) >= 4
-      const apartmentMatches = filters.apartment === 'any' || (traits.apartment_friendly ?? 0) >= 4
-      const favoriteMatches = !filters.favoritesOnly || favoriteIdSet.has(breed.id)
-
-      return searchMatches && sizeMatches && energyMatches && groomingMatches
-        && familyMatches && apartmentMatches && favoriteMatches
+      const searchMatches = !normalizedSearch || breed.name.toLowerCase().includes(normalizedSearch)
+      return searchMatches && (!favoritesOnly || favoriteIdSet.has(breed.id))
     })
-  }, [breeds, favoriteIdSet, filters])
+  }, [breeds, favoriteIdSet, favoritesOnly, searchTerm])
 
-  const hasActiveFilters = Object.entries(filters).some(([key, value]) => (
-    key === 'favoritesOnly' ? value : value !== emptyFilters[key]
-  ))
-
-  function updateFilter(event) {
-    const { name, value, checked, type } = event.target
-    setFilters((currentFilters) => ({
-      ...currentFilters,
-      [name]: type === 'checkbox' ? checked : value,
-    }))
-  }
+  const hasActiveSearch = searchTerm.length > 0 || favoritesOnly
+  const selectedBreeds = comparisonIds.map((id) => breeds.find((breed) => breed.id === id)).filter(Boolean)
 
   if (breeds.length === 0) {
     return (
       <section className="explorer-empty" aria-live="polite" aria-labelledby="explorer-empty-title">
-        <p className="eyebrow">Breed explorer</p>
+        <p className="eyebrow">Breed library</p>
         <h1 id="explorer-empty-title">
           {status === 'loading' ? 'Loading breed profiles…' : 'Breed profiles are unavailable right now.'}
         </h1>
-        <p>Once breed data is available, you can search and compare every profile here.</p>
+        <p>Once breed data is available, you can search and compare every breed profile here.</p>
         {status !== 'loading' && (
           <button className="button button-primary" type="button" onClick={onRetry}>
             Try loading again <span aria-hidden="true">→</span>
@@ -134,79 +90,18 @@ function BreedExplorer({ breeds, status, favoriteIdSet, onRetry, onToggleFavorit
   return (
     <section className="explorer-shell" aria-labelledby="explorer-title">
       <div className="explorer-intro">
-        <p className="eyebrow">Breed explorer</p>
-        <h1 id="explorer-title">Find a breed worth getting to know.</h1>
-        <p>Search every available breed, narrow by lifestyle traits, and save favourites for later comparison.</p>
+        <p className="eyebrow">Breed library</p>
+        <h1 id="explorer-title">Research a breed you have in mind.</h1>
+        <p>Search every available breed, save favourites, and compare the traits that matter to you.</p>
       </div>
 
-      <form className="breed-filters" onSubmit={(event) => event.preventDefault()}>
-        <label className="search-control" htmlFor="breed-search">
-          <span>Search breeds</span>
-          <input
-            id="breed-search"
-            name="search"
-            type="search"
-            value={filters.search}
-            onChange={updateFilter}
-            placeholder="e.g. terrier, poodle, shepherd"
-          />
-        </label>
-        <label>
-          <span>Size</span>
-          <select name="size" value={filters.size} onChange={updateFilter}>
-            <option value="any">Any size</option>
-            <option value="small">Small</option>
-            <option value="medium">Medium</option>
-            <option value="large">Large</option>
-          </select>
-        </label>
-        <label>
-          <span>Energy</span>
-          <select name="energy" value={filters.energy} onChange={updateFilter}>
-            <option value="any">Any energy</option>
-            <option value="low">Low (1–2)</option>
-            <option value="medium">Medium (3)</option>
-            <option value="high">High (4–5)</option>
-          </select>
-        </label>
-        <label>
-          <span>Grooming</span>
-          <select name="grooming" value={filters.grooming} onChange={updateFilter}>
-            <option value="any">Any grooming</option>
-            <option value="low">Low (1–2)</option>
-            <option value="medium">Medium (3)</option>
-            <option value="high">High (4–5)</option>
-          </select>
-        </label>
-        <label>
-          <span>Children</span>
-          <select name="family" value={filters.family} onChange={updateFilter}>
-            <option value="any">Any rating</option>
-            <option value="friendly">Child-friendly (4–5)</option>
-          </select>
-        </label>
-        <label>
-          <span>Home</span>
-          <select name="apartment" value={filters.apartment} onChange={updateFilter}>
-            <option value="any">Any home</option>
-            <option value="friendly">Apartment-friendly (4–5)</option>
-          </select>
-        </label>
-        <label className="favorites-filter">
-          <input
-            name="favoritesOnly"
-            type="checkbox"
-            checked={filters.favoritesOnly}
-            onChange={updateFilter}
-          />
-          <span>Favourites only</span>
-        </label>
-        {hasActiveFilters && (
-          <button className="clear-filters" type="button" onClick={() => setFilters(emptyFilters)}>
-            Clear filters
-          </button>
-        )}
+      <form className="breed-library-toolbar" onSubmit={(event) => event.preventDefault()}>
+        <label className="search-control" htmlFor="breed-search"><span>Search the library</span><input id="breed-search" type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search by breed name…" /></label>
+        <button className={`favorites-toggle ${favoritesOnly ? 'is-active' : ''}`} type="button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly((isActive) => !isActive)}><span aria-hidden="true">{favoritesOnly ? '♥' : '♡'}</span> Favourites only</button>
+        {hasActiveSearch && <button className="clear-filters" type="button" onClick={() => { setSearchTerm(''); setFavoritesOnly(false) }}>Clear</button>}
       </form>
+
+      <div className="comparison-tray" aria-live="polite"><span>{comparisonIds.length}/3 selected for comparison</span><span>{selectedBreeds.map((breed) => breed.name).join(' · ') || 'Choose two breeds to begin'}</span><button className="button button-primary" type="button" disabled={comparisonIds.length < 2} onClick={onOpenComparison}>Compare selected <span aria-hidden="true">→</span></button></div>
 
       <p className="results-count" aria-live="polite">
         {filteredBreeds.length} {filteredBreeds.length === 1 ? 'breed' : 'breeds'} found
@@ -219,6 +114,9 @@ function BreedExplorer({ breeds, status, favoriteIdSet, onRetry, onToggleFavorit
               key={breed.id}
               breed={breed}
               isFavorite={favoriteIdSet.has(breed.id)}
+              isCompared={comparisonIds.includes(breed.id)}
+              comparisonFull={comparisonIds.length >= 3}
+              onToggleComparison={onToggleComparison}
               onToggleFavorite={onToggleFavorite}
             />
           ))}

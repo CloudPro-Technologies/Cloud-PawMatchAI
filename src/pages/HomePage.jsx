@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import BreedExplorer from '../components/breeds/BreedExplorer.jsx'
+import ComparisonView from '../components/comparison/ComparisonView.jsx'
 import LifestyleQuiz from '../components/quiz/LifestyleQuiz.jsx'
 import RecommendationResults from '../components/results/RecommendationResults.jsx'
 import { useBreeds } from '../hooks/useBreeds.js'
@@ -17,6 +18,8 @@ function HomePage() {
   const { favoriteIdSet, toggleFavorite } = useFavorites()
   const [isQuizOpen, setIsQuizOpen] = useState(false)
   const [isExplorerOpen, setIsExplorerOpen] = useState(false)
+  const [isComparisonOpen, setIsComparisonOpen] = useState(false)
+  const [comparisonIds, setComparisonIds] = useState([])
   const [lifestyleProfile, setLifestyleProfile] = useState(null)
   const hasBreedData = breeds.length > 0
   const recommendations = useMemo(() => {
@@ -56,7 +59,20 @@ function HomePage() {
 
   function openExplorer() {
     setIsQuizOpen(false)
+    setIsComparisonOpen(false)
     setIsExplorerOpen(true)
+  }
+
+  function openComparison() {
+    setIsExplorerOpen(false)
+    setIsComparisonOpen(true)
+  }
+
+  function toggleComparison(breedId) {
+    setComparisonIds((currentIds) => {
+      if (currentIds.includes(breedId)) return currentIds.filter((id) => id !== breedId)
+      return currentIds.length < 3 ? [...currentIds, breedId] : currentIds
+    })
   }
 
   function saveProfile(profile) {
@@ -68,6 +84,7 @@ function HomePage() {
     setLifestyleProfile(null)
     setIsQuizOpen(false)
     setIsExplorerOpen(false)
+    setIsComparisonOpen(false)
   }
 
   return (
@@ -82,19 +99,21 @@ function HomePage() {
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#how-it-works">How it works</a>
             <a href="#why-pawmatch">Why PawMatch</a>
-            <button className="nav-button" type="button" onClick={openExplorer}>Browse breeds</button>
+            <button className="nav-button" type="button" onClick={openExplorer}>Breed library</button>
           </nav>
         )}
 
         <button
           className="header-cta"
           type="button"
-          onClick={isQuizOpen ? closeQuiz : isExplorerOpen ? returnHome : openQuiz}
+          onClick={isQuizOpen ? closeQuiz : isComparisonOpen ? openExplorer : isExplorerOpen ? returnHome : openQuiz}
         >
           {isQuizOpen
             ? 'Exit quiz'
-            : isExplorerOpen
-              ? 'Back to home'
+            : isComparisonOpen
+              ? 'Back to library'
+              : isExplorerOpen
+                ? 'Back to home'
               : lifestyleProfile
                 ? 'Edit answers'
                 : 'Find your match'}
@@ -107,12 +126,17 @@ function HomePage() {
           onCancel={closeQuiz}
           onComplete={saveProfile}
         />
+      ) : isComparisonOpen ? (
+        <ComparisonView breeds={comparisonIds.map((id) => breeds.find((breed) => breed.id === id)).filter(Boolean)} onBack={openExplorer} onRemove={toggleComparison} />
       ) : isExplorerOpen ? (
         <BreedExplorer
           breeds={breeds}
           status={status}
           favoriteIdSet={favoriteIdSet}
+          comparisonIds={comparisonIds}
+          onOpenComparison={openComparison}
           onRetry={retry}
+          onToggleComparison={toggleComparison}
           onToggleFavorite={toggleFavorite}
         />
       ) : lifestyleProfile ? (
