@@ -103,21 +103,21 @@ function HomePage() {
           </nav>
         )}
 
-        <button
-          className="header-cta"
-          type="button"
-          onClick={isQuizOpen ? closeQuiz : isComparisonOpen ? openExplorer : isExplorerOpen ? returnHome : openQuiz}
-        >
-          {isQuizOpen
-            ? 'Exit quiz'
-            : isComparisonOpen
-              ? 'Back to library'
-              : isExplorerOpen
-                ? 'Back to home'
-              : lifestyleProfile
-                ? 'Edit answers'
-                : 'Find your match'}
-        </button>
+        {!(lifestyleProfile && !isQuizOpen && !isExplorerOpen && !isComparisonOpen) && (
+          <button
+            className="header-cta"
+            type="button"
+            onClick={isQuizOpen ? closeQuiz : isComparisonOpen ? openExplorer : isExplorerOpen ? returnHome : openQuiz}
+          >
+            {isQuizOpen
+              ? 'Exit quiz'
+              : isComparisonOpen
+                ? 'Back to library'
+                : isExplorerOpen
+                  ? 'Back to home'
+                  : 'Find your match'}
+          </button>
+        )}
       </header>
 
       {isQuizOpen ? (
