@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import LifestyleQuiz from '../components/quiz/LifestyleQuiz.jsx'
+import RecommendationResults from '../components/results/RecommendationResults.jsx'
 import { useBreeds } from '../hooks/useBreeds.js'
+import { scoreBreeds } from '../utils/scorer.js'
 
 const matchSignals = [
   { icon: '⌂', label: 'Your home' },
@@ -13,6 +15,13 @@ function HomePage() {
   const [isQuizOpen, setIsQuizOpen] = useState(false)
   const [lifestyleProfile, setLifestyleProfile] = useState(null)
   const hasBreedData = breeds.length > 0
+  const recommendations = useMemo(() => {
+    if (!lifestyleProfile || breeds.length === 0) {
+      return []
+    }
+
+    return scoreBreeds(breeds, lifestyleProfile.answers).slice(0, 3)
+  }, [breeds, lifestyleProfile])
 
   function getBreedStatusMessage() {
     if (status === 'loading') {
@@ -77,30 +86,13 @@ function HomePage() {
           onComplete={saveProfile}
         />
       ) : lifestyleProfile ? (
-        <section className="profile-ready" aria-labelledby="profile-ready-title">
-          <p className="eyebrow">Your PawMatch profile</p>
-          <h1 id="profile-ready-title">Your preferences are ready.</h1>
-          <p>
-            We have captured the lifestyle details that will guide your breed
-            recommendations.
-          </p>
-          <dl className="profile-summary">
-            {lifestyleProfile.summary.map((item) => (
-              <div key={item.label}>
-                <dt>{item.label}</dt>
-                <dd>{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="profile-actions">
-            <button className="button button-primary" type="button" onClick={openQuiz}>
-              Edit my answers <span aria-hidden="true">→</span>
-            </button>
-            <button className="back-button" type="button" onClick={returnHome}>
-              Return home
-            </button>
-          </div>
-        </section>
+        <RecommendationResults
+          matches={recommendations}
+          status={status}
+          onEdit={openQuiz}
+          onRetry={retry}
+          onStartOver={returnHome}
+        />
       ) : (
         <>
           <section className="hero" id="top" aria-labelledby="hero-title">
