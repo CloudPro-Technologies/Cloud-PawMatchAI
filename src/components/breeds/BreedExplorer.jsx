@@ -123,10 +123,10 @@ function BreedExplorer({ breeds, status, favoriteIdSet, comparisonIds, onOpenCom
         </div>
       ) : (
         <div className="no-breeds" role="status">
-          <h2>No breeds match those filters.</h2>
-          <p>Try widening a filter or clearing your search.</p>
-          <button className="back-button" type="button" onClick={() => setFilters(emptyFilters)}>
-            Reset filters
+          <h2>{favoritesOnly ? 'No favourites saved yet.' : 'No breeds match that search.'}</h2>
+          <p>{favoritesOnly ? 'Use the heart button on a breed to save it here.' : 'Try a different breed name or clear your search.'}</p>
+          <button className="back-button" type="button" onClick={() => { setSearchTerm(''); setFavoritesOnly(false) }}>
+            {favoritesOnly ? 'Browse all breeds' : 'Clear search'}
           </button>
         </div>
       )}

@@ -170,6 +170,7 @@ function RecommendationResults({
             These recommendations come from your answers and published breed
             traits. Open a score breakdown to see exactly how each result was calculated.
           </p>
+          <p className="results-disclaimer">PawMatch is a decision-support tool, not a substitute for meeting a dog, speaking with a breeder or shelter, and considering individual temperament.</p>
         </div>
         <div className="results-actions">
           <button className="button button-primary" type="button" onClick={onEdit}>
