@@ -1,3 +1,5 @@
+import { useBreeds } from '../hooks/useBreeds.js'
+
 const matchSignals = [
   { icon: '⌂', label: 'Your home' },
   { icon: '◌', label: 'Your lifestyle' },
@@ -5,6 +7,27 @@ const matchSignals = [
 ]
 
 function HomePage() {
+  const { breeds, status, retry } = useBreeds()
+  const hasBreedData = breeds.length > 0
+
+  function getBreedStatusMessage() {
+    if (status === 'loading') {
+      return hasBreedData
+        ? `Refreshing ${breeds.length} saved breed profiles…`
+        : 'Loading breed profiles…'
+    }
+
+    if (status === 'error') {
+      return 'Breed data could not load. Check your connection and try again.'
+    }
+
+    if (status === 'stale') {
+      return `Showing ${breeds.length} saved breed profiles. We could not refresh them.`
+    }
+
+    return `${breeds.length} breed profiles ready to match`
+  }
+
   return (
     <main>
       <header className="site-header">
@@ -29,6 +52,21 @@ function HomePage() {
             <a className="text-link" href="#why-pawmatch">See how we match <span aria-hidden="true">↗</span></a>
           </div>
           <p className="privacy-note"><span aria-hidden="true">●</span> Your preferences stay on your device</p>
+          <div
+            className={`data-status data-status-${status}`}
+            aria-live="polite"
+            role={status === 'error' ? 'alert' : 'status'}
+          >
+            <span className="data-status-icon" aria-hidden="true">
+              {status === 'error' ? '!' : '✦'}
+            </span>
+            <span>{getBreedStatusMessage()}</span>
+            {(status === 'error' || status === 'stale') && (
+              <button className="retry-button" type="button" onClick={retry}>
+                Try again
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="hero-art" aria-hidden="true">
