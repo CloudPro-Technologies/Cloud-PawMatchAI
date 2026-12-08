@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import BreedExplorer from '../components/breeds/BreedExplorer.jsx'
 import LifestyleQuiz from '../components/quiz/LifestyleQuiz.jsx'
 import RecommendationResults from '../components/results/RecommendationResults.jsx'
 import { useBreeds } from '../hooks/useBreeds.js'
+import { useFavorites } from '../hooks/useFavorites.js'
 import { scoreBreeds } from '../utils/scorer.js'
 
 const matchSignals = [
@@ -12,7 +14,9 @@ const matchSignals = [
 
 function HomePage() {
   const { breeds, status, retry } = useBreeds()
+  const { favoriteIdSet, toggleFavorite } = useFavorites()
   const [isQuizOpen, setIsQuizOpen] = useState(false)
+  const [isExplorerOpen, setIsExplorerOpen] = useState(false)
   const [lifestyleProfile, setLifestyleProfile] = useState(null)
   const hasBreedData = breeds.length > 0
   const recommendations = useMemo(() => {
@@ -42,7 +46,17 @@ function HomePage() {
   }
 
   function openQuiz() {
+    setIsExplorerOpen(false)
     setIsQuizOpen(true)
+  }
+
+  function closeQuiz() {
+    setIsQuizOpen(false)
+  }
+
+  function openExplorer() {
+    setIsQuizOpen(false)
+    setIsExplorerOpen(true)
   }
 
   function saveProfile(profile) {
@@ -53,6 +67,7 @@ function HomePage() {
   function returnHome() {
     setLifestyleProfile(null)
     setIsQuizOpen(false)
+    setIsExplorerOpen(false)
   }
 
   return (
@@ -63,35 +78,52 @@ function HomePage() {
           <span>PawMatch<span className="brand-accent">AI</span></span>
         </a>
 
-        {!isQuizOpen && !lifestyleProfile && (
+        {!isQuizOpen && !isExplorerOpen && !lifestyleProfile && (
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#how-it-works">How it works</a>
             <a href="#why-pawmatch">Why PawMatch</a>
+            <button className="nav-button" type="button" onClick={openExplorer}>Browse breeds</button>
           </nav>
         )}
 
         <button
           className="header-cta"
           type="button"
-          onClick={isQuizOpen ? returnHome : openQuiz}
+          onClick={isQuizOpen ? closeQuiz : isExplorerOpen ? returnHome : openQuiz}
         >
-          {isQuizOpen ? 'Exit quiz' : lifestyleProfile ? 'Edit answers' : 'Find your match'}
+          {isQuizOpen
+            ? 'Exit quiz'
+            : isExplorerOpen
+              ? 'Back to home'
+              : lifestyleProfile
+                ? 'Edit answers'
+                : 'Find your match'}
         </button>
       </header>
 
       {isQuizOpen ? (
         <LifestyleQuiz
           initialAnswers={lifestyleProfile?.answers}
-          onCancel={returnHome}
+          onCancel={closeQuiz}
           onComplete={saveProfile}
+        />
+      ) : isExplorerOpen ? (
+        <BreedExplorer
+          breeds={breeds}
+          status={status}
+          favoriteIdSet={favoriteIdSet}
+          onRetry={retry}
+          onToggleFavorite={toggleFavorite}
         />
       ) : lifestyleProfile ? (
         <RecommendationResults
           matches={recommendations}
           status={status}
+          favoriteIdSet={favoriteIdSet}
           onEdit={openQuiz}
           onRetry={retry}
           onStartOver={returnHome}
+          onToggleFavorite={toggleFavorite}
         />
       ) : (
         <>

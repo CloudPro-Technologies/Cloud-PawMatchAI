@@ -1,6 +1,4 @@
-function getImageUrl(breed) {
-  return breed.primaryImage?.medium ?? breed.primaryImage?.thumb ?? breed.primaryImage?.url
-}
+import { getBreedImageUrl } from '../../utils/breedDetails.js'
 
 function getTopReasons(match) {
   if (match.reasons.length > 0) {
@@ -40,8 +38,8 @@ function PhotoCredit({ image }) {
   )
 }
 
-function MatchCard({ match, rank }) {
-  const imageUrl = getImageUrl(match.breed)
+function MatchCard({ match, rank, isFavorite, onToggleFavorite }) {
+  const imageUrl = getBreedImageUrl(match.breed)
   const reasons = getTopReasons(match)
   const scoreStyle = { '--score-angle': `${match.score * 3.6}deg` }
 
@@ -67,8 +65,19 @@ function MatchCard({ match, rank }) {
             <p className="eyebrow">Recommended breed</p>
             <h2>{match.breed.name}</h2>
           </div>
-          <div className="score-ring" style={scoreStyle} role="img" aria-label={`${match.score}% match score`}>
-            <span>{match.score}<small>%</small></span>
+          <div className="match-card-controls">
+            <button
+              className={`favorite-button match-favorite-button ${isFavorite ? 'is-favorite' : ''}`}
+              type="button"
+              aria-pressed={isFavorite}
+              aria-label={isFavorite ? `Remove ${match.breed.name} from favourites` : `Add ${match.breed.name} to favourites`}
+              onClick={() => onToggleFavorite(match.breed.id)}
+            >
+              <span aria-hidden="true">{isFavorite ? '♥' : '♡'}</span>
+            </button>
+            <div className="score-ring" style={scoreStyle} role="img" aria-label={`${match.score}% match score`}>
+              <span>{match.score}<small>%</small></span>
+            </div>
           </div>
         </div>
 
@@ -120,7 +129,15 @@ function MatchCard({ match, rank }) {
   )
 }
 
-function RecommendationResults({ matches, status, onEdit, onStartOver, onRetry }) {
+function RecommendationResults({
+  matches,
+  status,
+  favoriteIdSet,
+  onEdit,
+  onRetry,
+  onStartOver,
+  onToggleFavorite,
+}) {
   if (matches.length === 0) {
     const isLoading = status === 'loading'
 
@@ -172,7 +189,13 @@ function RecommendationResults({ matches, status, onEdit, onStartOver, onRetry }
 
       <div className="match-list">
         {matches.map((match, index) => (
-          <MatchCard key={match.breed.id} match={match} rank={index + 1} />
+          <MatchCard
+            key={match.breed.id}
+            match={match}
+            rank={index + 1}
+            isFavorite={favoriteIdSet.has(match.breed.id)}
+            onToggleFavorite={onToggleFavorite}
+          />
         ))}
       </div>
     </section>

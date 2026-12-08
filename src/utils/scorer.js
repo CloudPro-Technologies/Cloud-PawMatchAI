@@ -1,3 +1,5 @@
+import { getAverageWeight, getBreedSize } from './breedDetails.js'
+
 const WEIGHTS = {
   home: 20,
   children: 15,
@@ -29,39 +31,6 @@ function traitScore(value, fallback = 0.5) {
 
 function formatTrait(value) {
   return typeof value === 'number' ? `${value}/5` : 'not listed'
-}
-
-function getAverageWeight(breed) {
-  const ranges = [breed.maleWeight, breed.femaleWeight].filter(
-    (range) => typeof range?.min === 'number' && typeof range?.max === 'number',
-  )
-
-  if (ranges.length === 0) {
-    return null
-  }
-
-  const total = ranges.reduce(
-    (sum, range) => sum + (range.min + range.max) / 2,
-    0,
-  )
-
-  return total / ranges.length
-}
-
-function getSizeCategory(averageWeight) {
-  if (averageWeight === null) {
-    return null
-  }
-
-  if (averageWeight <= 10) {
-    return 'small'
-  }
-
-  if (averageWeight <= 25) {
-    return 'medium'
-  }
-
-  return 'large'
 }
 
 function homeFit(traits, homeType) {
@@ -141,7 +110,7 @@ function groomingFit(traits, tolerance) {
 
 function sizeFit(breed, desiredSize) {
   const averageWeight = getAverageWeight(breed)
-  const breedSize = getSizeCategory(averageWeight)
+  const breedSize = getBreedSize(breed)
   let score = 0.5
 
   if (desiredSize === 'any') {
